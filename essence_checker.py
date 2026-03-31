@@ -12,7 +12,7 @@ WORKFLOW:
   2. In-game: open an Essence
   3. Win+Shift+T -> drag over the 3 stats
   4. Overlay shows: weapon name or trash
-  5. Click anywhere -> overlay closes
+  5. Click anywhere (or wait AUTO_CLOSE_MS out) -> overlay closes
 
 CLI:
   python essence_checker.py              Start monitor
@@ -107,6 +107,7 @@ OVERLAY_OFFSET_Y  = 15        # Popup below cursor (px)
 OVERLAY_ALPHA     = 0.93      # Popup transparency (0.0-1.0)
 FONT_SIZE         = 12        # Overlay font size
 CLOSE_DELAY_MS    = 400       # Delay before click-to-close activates
+AUTO_CLOSE_MS     = 6000      # Time to automatically close (6000ms = 6s)
 FOLLOW_MOUSE      = True      # Overlay follows cursor
 WEAPONS_FILE      = "weapons.json"
 
@@ -270,6 +271,7 @@ class OverlayApp:
         self.overlay    = None
         self.listener   = None
         self.armed      = False
+        self.auto_close_job = None
 
         try:
             self.last_clip = pyperclip.paste() or ""
@@ -419,6 +421,9 @@ class OverlayApp:
 
         self.armed = False
         self.root.after(CLOSE_DELAY_MS, self._arm)
+        
+        self.auto_close_job = self.root.after(AUTO_CLOSE_MS, self._close_overlay)
+        
         self._start_click_listener()
 
     def _reposition(self):
@@ -469,6 +474,10 @@ class OverlayApp:
         self.listener.start()
 
     def _close_overlay(self):
+        if self.auto_close_job:
+            self.root.after_cancel(self.auto_close_job)
+            self.auto_close_job = None
+            
         self.armed = False
         if self.listener:
             try:
